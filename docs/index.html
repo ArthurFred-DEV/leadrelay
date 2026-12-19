@@ -3,87 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore uma execução gravada do LeadRelay. Veja como a API em .NET e SQLite recuperou duas entregas de webhook na ordem correta.">
-  <title>LeadRelay · Recuperação de webhooks</title>
+  <meta name="theme-color" content="#f9f8f3">
+  <meta name="description" content="Acompanhe as tentativas de entrega de dois webhooks em uma execução gravada do LeadRelay, uma integração com CRM em .NET e SQLite.">
+  <title>Entregas ao CRM · LeadRelay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Cpath d='M0 5H24L35 16H20L16 12H0ZM44 35H20L9 24H24L28 28H44Z' fill='%23dc4024'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script src="trace.js" defer></script>
   <script src="viewer.js" defer></script>
 </head>
 <body>
-  <header>
-    <div class="wrap bar">
-      <div class="brand">
-        <svg width="33" height="33" viewBox="0 0 34 34" fill="none" aria-hidden="true">
-          <rect width="34" height="34" rx="9" fill="currentColor"/>
-          <path d="M6 12h18l-5-5m9 15H10l5 5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        LeadRelay
-      </div>
-      <a href="https://github.com/ArthurFred-DEV/leadrelay">Código no GitHub
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+  <header class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 44 40" aria-hidden="true"><path d="M0 5H24L35 16H20L16 12H0ZM44 35H20L9 24H24L28 28H44Z"/></svg>
+      LeadRelay
+    </div>
+    <div class="links">
+      <a href="https://github.com/ArthurFred-DEV/leadrelay/blob/main/scripts/demo.py">Script<span> da captura</span></a>
+      <a href="https://github.com/ArthurFred-DEV/leadrelay">GitHub
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4H5m11 0v11"/></svg>
       </a>
     </div>
   </header>
   <main class="wrap">
-    <div class="kicker">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <rect x="1" y="2" width="14" height="12" rx="3"/><path d="m7 6 3 2-3 2Z" fill="currentColor"/>
-      </svg>
-      Execução gravada <span>·</span> <span id="duration"></span>
+    <div class="intro">
+      <div>
+        <div class="kicker"><i></i> Execução gravada <span id="duration"></span></div>
+        <h1>Entregas ao CRM</h1>
+        <p>O CRM recusou o cadastro quatro vezes. Como a fila preservou a ordem dos webhooks?</p>
+      </div>
+      <div class="controls">
+        <button id="play" aria-pressed="false" type="button"><span>Reproduzir</span></button>
+        <button id="prev" type="button" aria-label="Registro anterior" title="Registro anterior (←)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H2l7-7m-7 7 7 7"/></svg>
+        </button>
+        <span id="counter"></span>
+        <button id="next" type="button" aria-label="Próximo registro" title="Próximo registro (→)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16l-7-7m7 7-7 7"/></svg>
+        </button>
+      </div>
     </div>
-    <h1>Quatro falhas. <span>Duas entregas.</span></h1>
-    <p class="intro">O CRM ficou indisponível. Veja como o LeadRelay preservou a ordem dos eventos até a recuperação.</p>
     <noscript>Ative o JavaScript para explorar a gravação.</noscript>
 
-    <section class="graph" aria-label="Linha do tempo das entregas ao CRM">
-      <div class="graph-head">
-        <strong>Entregas ao CRM</strong>
-        <div class="legend"><span>Erro 503</span><span>Entregue</span></div>
-      </div>
+    <section class="graph" aria-label="Diagrama das entregas ao CRM">
       <div class="lanes">
         <button class="label one" data-index="0" type="button"><b>V1</b> Cadastro</button>
         <button class="label two" data-index="1" type="button"><b>V2</b> Qualificação</button>
         <div class="plot">
-          <div class="track first"></div>
-          <div class="track second"></div>
+          <svg class="rails" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+            <path class="failure" d="M0 58H613"/>
+            <path class="suspended" d="M613 58H790 M0 156H790"/>
+            <path class="delivery" d="M790 58H940 M790 156H1000"/>
+            <path class="join" d="M940 58C940 107 1000 107 1000 156"/>
+          </svg>
           <span class="delay d1">1 s</span><span class="delay d2">2 s</span><span class="delay d3">4 s</span>
           <button class="node fail f1" data-index="2" type="button" aria-label="Primeira falha"></button>
           <button class="node fail f2" data-index="3" type="button" aria-label="Segunda falha"></button>
           <button class="node fail f3" data-index="4" type="button" aria-label="Terceira falha"></button>
           <button class="node fail f4" data-index="5" type="button" aria-label="Quarta falha"></button>
-          <button class="waiting" data-index="6" type="button" aria-label="Inspecionar o bloqueio da versão 2">Em espera</button>
-          <button class="restart" data-index="7" type="button">Reinício</button>
-          <button class="node success done1" data-index="8" type="button" aria-label="Confirmar entrega do cadastro"></button>
-          <button class="node success done2" data-index="8" type="button" aria-label="Confirmar entrega da qualificação"></button>
+          <button class="waiting" data-index="6" type="button" aria-label="Inspecionar o bloqueio da versão 2">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="1"/><path d="M6 9V6a4 4 0 0 1 8 0v3M10 12v3"/></svg>
+            Em espera
+          </button>
+          <button class="restart" data-index="7" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7 7 0 1 1 .5 5M3 3v5h5"/></svg>
+            Reinício
+          </button>
+          <button class="node success done1" data-index="8" type="button" aria-label="Entrega do cadastro"></button>
+          <button class="node success done2" data-index="8" type="button" aria-label="Entrega da qualificação"></button>
         </div>
       </div>
-      <div class="caption">Os intervalos indicam a espera programada entre tentativas. Diagrama sem escala.</div>
+      <div class="caption">
+        <div class="legend"><span>Erro 503</span><span>Em espera</span><span>Entregue</span></div>
+        <span>Intervalos de reenvio em segundos · Diagrama sem escala</span>
+      </div>
     </section>
-
     <section class="details" aria-label="Inspeção dos registros">
-      <div class="toolbar">
-        <div class="controls">
-          <button id="prev" type="button" aria-label="Registro anterior">←</button>
-          <span id="counter"></span>
-          <button id="next" type="button" aria-label="Próximo registro">→</button>
-        </div>
-        <div id="tabs" aria-label="Selecionar etapa" role="group"></div>
+      <div class="sequence">
+        <h2>Eventos <small>Tempo decorrido</small></h2>
+        <div id="tabs" aria-label="Selecionar registro" role="group"></div>
       </div>
-      <div class="body" aria-live="polite" aria-atomic="true">
-        <div>
-          <div class="timestamp" id="time"></div>
+      <div class="body">
+        <div class="reading" aria-live="polite" aria-atomic="true">
+          <div id="time"></div>
           <h2 id="headline"></h2>
           <p id="explanation"></p>
         </div>
         <div class="payload">
-          <div class="code-title">Registro sanitizado <span>JSON</span></div>
+          <div class="code-title">
+            <span>Registro <b>JSON</b></span>
+            <button type="button" id="copy">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="1"/><path d="M4 13H2V2h10v2"/></svg>
+              <span role="status">Copiar</span>
+            </button>
+          </div>
           <pre id="record"></pre>
         </div>
       </div>
     </section>
     <footer>
-      <span>Dados fictícios · Reprodução local da captura, sem conexão com a API.</span>
-      <a href="https://github.com/ArthurFred-DEV/leadrelay/blob/main/scripts/demo.py">Ver script de captura ↗</a>
+      <span>Dados fictícios de uma execução local. A reprodução avança um registro por vez.</span>
+      <span>.NET 8 &nbsp; / &nbsp; SQLite</span>
     </footer>
   </main>
 </body>

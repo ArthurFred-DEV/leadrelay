@@ -10,6 +10,12 @@ LeadRelay grava o lead, a resposta do comando e um evento na mesma transação. 
 
 [![Linha do tempo das quatro falhas até a entrega em ordem](docs/entregas.png)](https://arthurfred-dev.github.io/leadrelay/)
 
+## Inspecionar a gravação
+
+Selecione **Reproduzir** para percorrer os nove registros. Cada etapa fica visível por 3,5 segundos para leitura. O campo `elapsedMs` e os tempos do diagrama mostram quando o script observou cada resultado. As marcas de 1, 2 e 4 segundos indicam a espera programada entre as tentativas.
+
+Use as setas do teclado ou escolha uma etapa no diagrama ou na lista de eventos. **Copiar** coloca o JSON daquele registro na área de transferência. A página também abre diretamente pelo arquivo `docs/index.html`.
+
 ## Executar a demonstração
 
 Pré-requisitos: SDK do .NET 8 e, apenas para a demonstração, Python 3.9 ou superior. O receptor HTTP vem no projeto. Nenhum serviço externo é necessário depois de restaurar os pacotes.
@@ -123,3 +129,5 @@ Para provocar falhas manualmente, execute `dotnet run --project src/LeadRelay --
 Este laboratório local usa dados fictícios, sem autenticação ou política de expiração. O SQLite mantém cópias do cadastro nos comandos e eventos. A entrega usa um worker sequencial e um destino HTTP fixado na inicialização em `127.0.0.1`, com timeout de cinco segundos e redirecionamentos desativados. Um destino real exigiria controles de acesso, proteção dos dados, retenção e monitoramento da fila.
 
 Os [testes xUnit](tests/LeadRelay.Tests) exercitam o SQLite real, concorrência, rollback causado por falha na outbox, transições, expiração de reservas e classificação de respostas HTTP. Um relógio controlado permite testar os atrasos sem esperar. A [CI](.github/workflows/ci.yml) também executa a demonstração ponta a ponta com HTTP e reinício do processo.
+
+O leitor inclui [DM Sans](docs/fonts/DM-Sans-LICENSE.txt) e [IBM Plex Mono](docs/fonts/plex-mono-license.txt) sob a SIL Open Font License 1.1.
