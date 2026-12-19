@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.sqlite*
+*.db*
+data/
+TestResults/
+__pycache__/
+.env
