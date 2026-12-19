@@ -4,7 +4,11 @@
 
 LeadRelay grava o lead, a resposta do comando e um evento na mesma transação. Um serviço em segundo plano entrega os eventos por HTTP. A demonstração provoca quatro falhas reais de entrega, reinicia a API e recupera a fila.
 
+**[Explorar a execução gravada no navegador](https://arthurfred-dev.github.io/leadrelay/)** · Selecione as tentativas para inspecionar os intervalos, o bloqueio e o reenvio em ordem. A página estática mostra dados fictícios de uma execução local, sem depender de uma API ativa.
+
 > **English** · A local .NET 8 CRM integration with idempotent commands, optimistic concurrency, a transactional outbox and ordered webhook delivery per lead. Run `dotnet build` followed by `python scripts/demo.py` to watch a failure and recovery scenario.
+
+[![Linha do tempo das quatro falhas até a entrega em ordem](docs/entregas.png)](https://arthurfred-dev.github.io/leadrelay/)
 
 ## Executar a demonstração
 
@@ -18,6 +22,8 @@ python scripts/demo.py
 ```
 
 O [script](scripts/demo.py) sobe o Kestrel em uma porta local livre e cria um banco temporário. Ele verifica as respostas HTTP e encerra com erro se qualquer hipótese falhar. Ao terminar, remove o banco de teste.
+
+Para gerar uma nova gravação, use `python scripts/demo.py --record` e abra [docs/index.html](docs/index.html). O arquivo `docs/trace.js` contém apenas os campos selecionados para exibição. Os tempos representam o instante em que o script observou cada resultado.
 
 | Passo | O que observar |
 | --- | --- |

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore uma execução gravada do LeadRelay. Veja como a API em .NET e SQLite recuperou duas entregas de webhook na ordem correta.">
+  <title>LeadRelay · Recuperação de webhooks</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="trace.js" defer></script>
+  <script src="viewer.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="33" height="33" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+          <rect width="34" height="34" rx="9" fill="currentColor"/>
+          <path d="M6 12h18l-5-5m9 15H10l5 5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        LeadRelay
+      </div>
+      <a href="https://github.com/ArthurFred-DEV/leadrelay">Código no GitHub
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="kicker">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <rect x="1" y="2" width="14" height="12" rx="3"/><path d="m7 6 3 2-3 2Z" fill="currentColor"/>
+      </svg>
+      Execução gravada <span>·</span> <span id="duration"></span>
+    </div>
+    <h1>Quatro falhas. <span>Duas entregas.</span></h1>
+    <p class="intro">O CRM ficou indisponível. Veja como o LeadRelay preservou a ordem dos eventos até a recuperação.</p>
+    <noscript>Ative o JavaScript para explorar a gravação.</noscript>
+
+    <section class="graph" aria-label="Linha do tempo das entregas ao CRM">
+      <div class="graph-head">
+        <strong>Entregas ao CRM</strong>
+        <div class="legend"><span>Erro 503</span><span>Entregue</span></div>
+      </div>
+      <div class="lanes">
+        <button class="label one" data-index="0" type="button"><b>V1</b> Cadastro</button>
+        <button class="label two" data-index="1" type="button"><b>V2</b> Qualificação</button>
+        <div class="plot">
+          <div class="track first"></div>
+          <div class="track second"></div>
+          <span class="delay d1">1 s</span><span class="delay d2">2 s</span><span class="delay d3">4 s</span>
+          <button class="node fail f1" data-index="2" type="button" aria-label="Primeira falha"></button>
+          <button class="node fail f2" data-index="3" type="button" aria-label="Segunda falha"></button>
+          <button class="node fail f3" data-index="4" type="button" aria-label="Terceira falha"></button>
+          <button class="node fail f4" data-index="5" type="button" aria-label="Quarta falha"></button>
+          <button class="waiting" data-index="6" type="button" aria-label="Inspecionar o bloqueio da versão 2">Em espera</button>
+          <button class="restart" data-index="7" type="button">Reinício</button>
+          <button class="node success done1" data-index="8" type="button" aria-label="Confirmar entrega do cadastro"></button>
+          <button class="node success done2" data-index="8" type="button" aria-label="Confirmar entrega da qualificação"></button>
+        </div>
+      </div>
+      <div class="caption">Os intervalos indicam a espera programada entre tentativas. Diagrama sem escala.</div>
+    </section>
+
+    <section class="details" aria-label="Inspeção dos registros">
+      <div class="toolbar">
+        <div class="controls">
+          <button id="prev" type="button" aria-label="Registro anterior">←</button>
+          <span id="counter"></span>
+          <button id="next" type="button" aria-label="Próximo registro">→</button>
+        </div>
+        <div id="tabs" aria-label="Selecionar etapa" role="group"></div>
+      </div>
+      <div class="body" aria-live="polite" aria-atomic="true">
+        <div>
+          <div class="timestamp" id="time"></div>
+          <h2 id="headline"></h2>
+          <p id="explanation"></p>
+        </div>
+        <div class="payload">
+          <div class="code-title">Registro sanitizado <span>JSON</span></div>
+          <pre id="record"></pre>
+        </div>
+      </div>
+    </section>
+    <footer>
+      <span>Dados fictícios · Reprodução local da captura, sem conexão com a API.</span>
+      <a href="https://github.com/ArthurFred-DEV/leadrelay/blob/main/scripts/demo.py">Ver script de captura ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

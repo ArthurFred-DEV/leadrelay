@@ -1,5 +1,6 @@
 """Exercise a real Kestrel server with a disposable SQLite database. Python 3.9+."""
 
+from argparse import ArgumentParser
 from contextlib import contextmanager
 from pathlib import Path
 import json
@@ -88,39 +89,80 @@ def server(folder, failures):
 
 
 def run(folder):
+    trace = {}
     with server(folder, 4) as call:
+        start = time.monotonic()
+
+        def observed(**data):
+            return {"elapsedMs": round(1000 * (time.monotonic() - start)), **data}
+
         sample = {"name": "Ana Vale", "email": "ana@example.org", "source": "expo"}
         lead, headers = call("/leads", sample, key="form-01", expected=201)
         url = headers["Location"]
         check(url == "/leads/" + lead["id"], "Missing resource location")
         duplicate, headers = call("/leads", sample, key="form-01", expected=201)
         check(duplicate == lead and headers["Idempotency-Replayed"] == "true", "Bad replay")
+        trace["create"] = observed(version=lead["version"], replayed=True)
         print("[1/5] POST duplicado retornou o mesmo lead e a mesma versao.")
 
         move = {"stage": "qualified", "expectedVersion": 1}
-        call(url + "/stage", move, key="step-01")
+        updated, _ = call(url + "/stage", move, key="step-01")
         conflict, _ = call(url + "/stage", move, key="step-02", expected=409)
         check(conflict["title"] == "stale_version", "Wrong conflict reason")
+        trace["advance"] = observed(version=updated["version"], conflict=conflict["title"])
         print("[2/5] Versao 2 gravada. A escrita concorrente desatualizada recebeu 409.")
         print("[3/5] Receptor indisponivel. Aguardando tentativas em 1, 2 e 4 segundos...")
-        dead = wait_for(lambda: call("/events?state=dead")[0], "No dead letter")[0]
+        attempts = trace["attempts"] = []
+
+        def observe_delivery():
+            events = call("/events")[0]
+            first = next(row for row in events if row["event"]["lead"]["version"] == 1)
+            number = first["attempts"]
+            if first["state"] in ("pending", "dead") and number > 0:
+                if not attempts or attempts[-1]["number"] != number:
+                    attempts.append(observed(number=number, state=first["state"],
+                                             error=first["lastError"]))
+            return first if first["state"] == "dead" else None
+
+        dead = wait_for(observe_delivery, "No dead letter")
         check(dead["attempts"] == 4 and dead["lastError"] == "http_503", "Bad retry budget")
         event_id = dead["event"]["id"]
         pending = call("/events?state=pending")[0]
         check(len(pending) == 1 and pending[0]["attempts"] == 0, "Sequence violated")
+        trace["blocked"] = observed(version=pending[0]["event"]["lead"]["version"],
+                                     state=pending[0]["state"], attempts=pending[0]["attempts"])
         print("[4/5] Versao 1 em dead letter bloqueou a entrega da versao 2.")
 
     with server(folder, 0) as call:
         check(call(url)[0]["version"] == 2, "Restart lost the lead")
+        trace["restart"] = observed()
         call(f"/events/{event_id}/replay", method="POST", expected=202)
         wait_for(lambda: len(call("/events?state=sent")[0]) == 2, "Replay failed")
         receipts = call("/mock/receipts")[0]
         check(len(receipts) == 2 and all(row["acceptedAt"] for row in receipts), "Missing receipt")
         check(receipts[1]["eventId"] == event_id and receipts[1]["calls"] == 5, "Wrong order")
+        trace["delivered"] = observed(calls=[row["calls"] for row in reversed(receipts)])
         print("[5/5] API reiniciada. Replay entregou as duas versoes em ordem. OK")
+    return trace
+
+
+def record(trace):
+    # Export only the allowlisted fields above, never URLs, IDs, headers or lead details.
+    check([row["number"] for row in trace["attempts"]] == [1, 2, 3, 4],
+          "A polling interval was missed. Run --record again to capture all attempts.")
+    target = ROOT / "docs/trace.js"
+    target.parent.mkdir(exist_ok=True)
+    payload = json.dumps(trace, indent=2, ensure_ascii=True)
+    target.write_text("// python scripts/demo.py --record\nconst trace = " + payload + ";\n",
+                      encoding="utf-8")
 
 
 if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--record", action="store_true", help="Save a sanitized trace for docs/")
+    args = parser.parse_args()
     check(DLL.is_file(), "First run dotnet build in the repository root")
     with tempfile.TemporaryDirectory(prefix="leadrelay-") as scratch:
-        run(Path(scratch))
+        trace = run(Path(scratch))
+    if args.record:
+        record(trace)
